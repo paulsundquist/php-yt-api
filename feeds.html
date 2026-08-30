@@ -935,7 +935,19 @@ async function init() {
     db = await openDB();
     const watched = await dbGetAll('watched');
     watchedSet = new Set(watched.map(w => w.videoId));
+    await seedDefaultGroupIfFirstVisit();
     await renderGroups();
+}
+
+async function seedDefaultGroupIfFirstVisit() {
+    const groups = await dbGetAll('groups');
+    if (groups.length) return;
+    const groupId = await dbAdd('groups', { name: 'Movies and TV' });
+    await dbAdd('feeds', {
+        groupId,
+        channelId: 'UCzcRQ3vRNr6fJ1A9rqFn7QA',
+        label: 'ONE Media'
+    });
 }
 
 // ── Panel 1: Groups & Feeds ───────────────────────────────────────────────────
