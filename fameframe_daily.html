@@ -286,7 +286,7 @@
             document.getElementById('emptyMsg').textContent = 'Loading…';
 
             try {
-                const url = '/fameframe_daily' + (date ? ('?date=' + encodeURIComponent(date)) : '');
+                const url = '/fameframe_daily_api' + (date ? ('?date=' + encodeURIComponent(date)) : '');
                 const res = await fetch(url);
                 const data = await res.json();
 

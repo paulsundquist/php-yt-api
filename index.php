@@ -147,7 +147,7 @@ try {
             }
             break;
 
-        case '/fameframe_daily':
+        case '/fameframe_daily_api':
             if ($method !== 'GET') {
                 http_response_code(405);
                 echo json_encode(['error' => 'Method not allowed']);
