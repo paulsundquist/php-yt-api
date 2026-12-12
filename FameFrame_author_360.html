@@ -210,6 +210,14 @@
         </header>
 
         <div class="card">
+            <h2>Daily date</h2>
+            <div class="form-group">
+                <label for="dailyDate">Applies to every face added below (cast "Add" buttons and the manual form) — leave blank for no daily batch</label>
+                <input type="date" id="dailyDate">
+            </div>
+        </div>
+
+        <div class="card">
             <h2>Search</h2>
             <div class="form-group">
                 <div class="input-row">
@@ -392,11 +400,12 @@
         async function addCastMember(btn, name, image, tag) {
             btn.disabled = true;
             btn.textContent = 'Adding…';
+            const dailyDate = document.getElementById('dailyDate').value.trim();
             try {
                 const res = await fetch('/fameframe_api', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, image_url: image, tags: tag })
+                    body: JSON.stringify({ name, image_url: image, tags: tag, daily_date: dailyDate || null })
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -443,6 +452,7 @@
             const name = document.getElementById('name').value.trim();
             const imageUrl = document.getElementById('imageUrl').value.trim();
             const tags = document.getElementById('tags').value.trim();
+            const dailyDate = document.getElementById('dailyDate').value.trim();
             if (!name || !imageUrl) return false;
 
             const btn = document.getElementById('submitBtn');
@@ -453,7 +463,7 @@
                 const res = await fetch('/fameframe_api', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, image_url: imageUrl, tags })
+                    body: JSON.stringify({ name, image_url: imageUrl, tags, daily_date: dailyDate || null })
                 });
                 const data = await res.json();
                 if (data.success) {

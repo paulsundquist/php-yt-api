@@ -114,6 +114,20 @@ try {
                     break;
                 }
 
+                if ($action === 'update_daily_date') {
+                    $id = (int)($input['id'] ?? 0);
+                    if ($id <= 0) {
+                        http_response_code(400);
+                        echo json_encode(['error' => 'A valid id is required']);
+                        break;
+                    }
+                    $dailyDate = $input['daily_date'] ?? null;
+                    $dailyDate = ($dailyDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dailyDate)) ? $dailyDate : null;
+                    $db->updateFameFrameDailyDate($id, $dailyDate);
+                    echo json_encode(['success' => true, 'id' => $id, 'daily_date' => $dailyDate]);
+                    break;
+                }
+
                 $name = trim($input['name'] ?? '');
                 $imageUrl = trim($input['image_url'] ?? '');
                 if ($name === '' || $imageUrl === '') {
@@ -123,12 +137,45 @@ try {
                 }
 
                 $tags = normalizeFameFrameTags($input['tags'] ?? '');
-                $id = $db->addFameFrame($name, $imageUrl, $tags);
-                echo json_encode(['success' => true, 'id' => $id, 'name' => $name, 'image_url' => $imageUrl, 'tags' => $tags]);
+                $dailyDate = $input['daily_date'] ?? null;
+                $dailyDate = ($dailyDate && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dailyDate)) ? $dailyDate : null;
+                $id = $db->addFameFrame($name, $imageUrl, $tags, $dailyDate);
+                echo json_encode(['success' => true, 'id' => $id, 'name' => $name, 'image_url' => $imageUrl, 'tags' => $tags, 'daily_date' => $dailyDate]);
             } else {
                 http_response_code(405);
                 echo json_encode(['error' => 'Method not allowed']);
             }
+            break;
+
+        case '/fameframe_daily':
+            if ($method !== 'GET') {
+                http_response_code(405);
+                echo json_encode(['error' => 'Method not allowed']);
+                break;
+            }
+
+            $dates = $db->getFameFrameDailyDates(); // newest-first, <= today
+
+            if (empty($dates)) {
+                echo json_encode(['success' => true, 'date' => null, 'cards' => [], 'previous_date' => null, 'next_date' => null]);
+                break;
+            }
+
+            $requestedDate = $_GET['date'] ?? null;
+            $date = ($requestedDate && in_array($requestedDate, $dates, true)) ? $requestedDate : $dates[0];
+
+            $index = array_search($date, $dates, true);
+            $previousDate = $dates[$index + 1] ?? null; // older
+            $nextDate = $index > 0 ? $dates[$index - 1] : null; // newer, never beyond today
+
+            $cards = $db->getFameFramesByDailyDate($date);
+            echo json_encode([
+                'success' => true,
+                'date' => $date,
+                'cards' => $cards,
+                'previous_date' => $previousDate,
+                'next_date' => $nextDate,
+            ]);
             break;
 
         case '/videos':

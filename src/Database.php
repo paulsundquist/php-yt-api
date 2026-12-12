@@ -58,18 +58,18 @@ class Database
     public function getFameFrames()
     {
         $stmt = $this->connection->prepare(
-            "SELECT id, name, image_url, tags FROM fameframe WHERE is_active = 1 ORDER BY name ASC"
+            "SELECT id, name, image_url, tags, daily_date FROM fameframe WHERE is_active = 1 ORDER BY name ASC"
         );
         $stmt->execute();
         return $stmt->fetchAll();
     }
 
-    public function addFameFrame($name, $imageUrl, $tags = null)
+    public function addFameFrame($name, $imageUrl, $tags = null, $dailyDate = null)
     {
         $stmt = $this->connection->prepare(
-            "INSERT INTO fameframe (name, image_url, tags, is_active) VALUES (:name, :image_url, :tags, 1)"
+            "INSERT INTO fameframe (name, image_url, tags, daily_date, is_active) VALUES (:name, :image_url, :tags, :daily_date, 1)"
         );
-        $stmt->execute([':name' => $name, ':image_url' => $imageUrl, ':tags' => $tags]);
+        $stmt->execute([':name' => $name, ':image_url' => $imageUrl, ':tags' => $tags, ':daily_date' => $dailyDate]);
         return (int)$this->connection->lastInsertId();
     }
 
@@ -77,6 +77,31 @@ class Database
     {
         $stmt = $this->connection->prepare("UPDATE fameframe SET tags = :tags WHERE id = :id");
         return $stmt->execute([':tags' => $tags, ':id' => $id]);
+    }
+
+    public function updateFameFrameDailyDate($id, $dailyDate)
+    {
+        $stmt = $this->connection->prepare("UPDATE fameframe SET daily_date = :daily_date WHERE id = :id");
+        return $stmt->execute([':daily_date' => $dailyDate, ':id' => $id]);
+    }
+
+    // All distinct curated dates up to and including today, newest first.
+    public function getFameFrameDailyDates()
+    {
+        $stmt = $this->connection->prepare(
+            "SELECT DISTINCT daily_date FROM fameframe WHERE daily_date IS NOT NULL AND daily_date <= CURDATE() ORDER BY daily_date DESC"
+        );
+        $stmt->execute();
+        return array_column($stmt->fetchAll(), 'daily_date');
+    }
+
+    public function getFameFramesByDailyDate($date)
+    {
+        $stmt = $this->connection->prepare(
+            "SELECT id, name, image_url, tags FROM fameframe WHERE daily_date = :daily_date AND is_active = 1 ORDER BY id ASC"
+        );
+        $stmt->execute([':daily_date' => $date]);
+        return $stmt->fetchAll();
     }
 
     public function deleteFameFrame($id)

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily FameFrame – A New 6 Faces Every Day | MyTubie</title>
+    <meta name="description" content="Six new famous faces every day. Peek at today's set, then quiz yourself and see your score.">
+    <link rel="canonical" href="https://mytubie.com/fameframe_daily.html">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 640px;
+            width: 100%;
+        }
+
+        .title-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .home-btn { display: inline-flex; }
+        .home-btn img { display: block; width: 40px; height: 40px; }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: white;
+            font-size: 36px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 16px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .day-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .day-nav button {
+            background: #6b7280;
+            padding: 8px 14px;
+            font-size: 14px;
+            flex: none;
+            max-width: none;
+        }
+        .day-nav button:hover { background: #4b5563; }
+        .day-nav button:disabled { background: #d1d5db; cursor: default; }
+
+        .day-label {
+            font-weight: 600;
+            color: #1f2937;
+            font-size: 15px;
+            text-align: center;
+        }
+
+        .status {
+            text-align: center;
+            color: #6b7280;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            text-align: center;
+            color: #6b7280;
+            font-size: 16px;
+            line-height: 1.6;
+            padding: 20px 10px;
+        }
+
+        /* Panel (peek) view */
+        .panel-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .panel-thumb {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #111827;
+        }
+
+        .panel-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Quiz view */
+        .frame {
+            width: 100%;
+            height: 340px;
+            background: #111827;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .frame img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .card-name {
+            text-align: center;
+            font-size: 30px;
+            font-weight: 700;
+            color: #1f2937;
+            min-height: 40px;
+            margin-bottom: 15px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px 26px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+            max-width: 220px;
+        }
+
+        button:hover { background: #1d4ed8; transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+
+        button.got { background: #10b981; }
+        button.got:hover { background: #059669; }
+        button.missed { background: #ef4444; }
+        button.missed:hover { background: #dc2626; }
+        button.secondary { background: #6b7280; }
+        button.secondary:hover { background: #4b5563; }
+
+        .hidden { display: none; }
+
+        /* Score view */
+        .score {
+            text-align: center;
+            font-size: 48px;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 8px;
+        }
+
+        .score-label {
+            text-align: center;
+            color: #6b7280;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="title-row">
+                <a href="/FameFrame.html" class="home-btn" title="FameFrame" aria-label="FameFrame"><img src="/favicon.svg" alt="FameFrame"></a>
+                <h1>Daily FameFrame</h1>
+            </div>
+            <p class="subtitle">Six new faces a day — peek, then guess</p>
+        </header>
+
+        <div class="card">
+            <div class="day-nav">
+                <button id="prevBtn" onclick="goToPrevious()">&larr; Previous day</button>
+                <span class="day-label" id="dayLabel"></span>
+                <button id="nextBtn" onclick="goToNext()">Next day &rarr;</button>
+            </div>
+
+            <!-- Loading / empty message -->
+            <div class="message hidden" id="emptyMsg"></div>
+
+            <!-- Panel (peek) view -->
+            <div id="panelView" class="hidden">
+                <div class="status">Today's six. Ready?</div>
+                <div class="panel-grid" id="panelGrid"></div>
+                <div class="controls">
+                    <button onclick="startQuiz()">Start</button>
+                </div>
+            </div>
+
+            <!-- Quiz view -->
+            <div id="quizView" class="hidden">
+                <div class="status" id="quizProgress"></div>
+                <div class="frame">
+                    <img id="cardImage" src="" alt="Guess who">
+                </div>
+                <div class="card-name hidden" id="cardName"></div>
+
+                <div class="controls" id="revealControls">
+                    <button onclick="reveal()">Reveal Name</button>
+                </div>
+                <div class="controls hidden" id="gradeControls">
+                    <button class="got" onclick="grade(true)">Got it</button>
+                    <button class="missed" onclick="grade(false)">Missed</button>
+                </div>
+            </div>
+
+            <!-- Score view -->
+            <div id="scoreView" class="hidden">
+                <div class="score" id="scoreText"></div>
+                <div class="score-label">faces guessed correctly</div>
+                <div class="controls">
+                    <button class="secondary" onclick="replay()">Replay this day</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let dates = { current: null, previous: null, next: null };
+        let cards = [];
+        let queueIndex = 0;
+        let correctCount = 0;
+
+        function setView(name) {
+            ['emptyMsg', 'panelView', 'quizView', 'scoreView'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', id !== name);
+            });
+        }
+
+        function formatDate(isoDate) {
+            const d = new Date(isoDate + 'T00:00:00');
+            return d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        function updateNav() {
+            document.getElementById('dayLabel').textContent = dates.current ? formatDate(dates.current) : '';
+            document.getElementById('prevBtn').disabled = !dates.previous;
+            document.getElementById('nextBtn').disabled = !dates.next;
+        }
+
+        async function loadDaily(date) {
+            setView('emptyMsg');
+            document.getElementById('emptyMsg').textContent = 'Loading…';
+
+            try {
+                const url = '/fameframe_daily' + (date ? ('?date=' + encodeURIComponent(date)) : '');
+                const res = await fetch(url);
+                const data = await res.json();
+
+                cards = (data && data.cards) ? data.cards : [];
+                dates.current = data.date || null;
+                dates.previous = data.previous_date || null;
+                dates.next = data.next_date || null;
+                updateNav();
+
+                if (cards.length === 0) {
+                    document.getElementById('emptyMsg').textContent =
+                        'No Daily FameFrame yet. Check back soon!';
+                    setView('emptyMsg');
+                    return;
+                }
+
+                renderPanel();
+                setView('panelView');
+            } catch (e) {
+                console.error('Failed to load daily cards:', e);
+                document.getElementById('emptyMsg').textContent = 'Could not load today\'s faces.';
+                setView('emptyMsg');
+            }
+        }
+
+        function renderPanel() {
+            const grid = document.getElementById('panelGrid');
+            grid.innerHTML = '';
+            cards.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'panel-thumb';
+                div.innerHTML = `<img src="${c.image_url}" alt="">`;
+                grid.appendChild(div);
+            });
+        }
+
+        function startQuiz() {
+            queueIndex = 0;
+            correctCount = 0;
+            setView('quizView');
+            showCard();
+        }
+
+        function showCard() {
+            const card = cards[queueIndex];
+
+            document.getElementById('quizProgress').textContent =
+                `Card ${queueIndex + 1} of ${cards.length}`;
+
+            const img = document.getElementById('cardImage');
+            img.style.visibility = 'hidden';
+            img.onload = () => { img.style.visibility = 'visible'; };
+            img.alt = 'Guess who';
+            img.src = card.image_url;
+
+            const nameEl = document.getElementById('cardName');
+            nameEl.textContent = card.name;
+            nameEl.classList.add('hidden');
+
+            document.getElementById('revealControls').classList.remove('hidden');
+            document.getElementById('gradeControls').classList.add('hidden');
+        }
+
+        function reveal() {
+            document.getElementById('cardName').classList.remove('hidden');
+            document.getElementById('revealControls').classList.add('hidden');
+            document.getElementById('gradeControls').classList.remove('hidden');
+        }
+
+        function grade(gotIt) {
+            if (gotIt) correctCount++;
+            queueIndex++;
+            if (queueIndex >= cards.length) {
+                showScore();
+            } else {
+                showCard();
+            }
+        }
+
+        // Keyboard shortcuts while quizzing: Space to reveal / mark got it, m or Left arrow to mark missed
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('quizView').classList.contains('hidden')) return;
+
+            const revealing = !document.getElementById('revealControls').classList.contains('hidden');
+            const grading = !document.getElementById('gradeControls').classList.contains('hidden');
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (revealing) reveal();
+                else if (grading) grade(true);
+            } else if ((e.key === 'm' || e.key === 'M' || e.key === 'ArrowLeft') && grading) {
+                e.preventDefault();
+                grade(false);
+            }
+        });
+
+        function showScore() {
+            document.getElementById('scoreText').textContent = `${correctCount} / ${cards.length}`;
+            setView('scoreView');
+        }
+
+        function replay() {
+            startQuiz();
+        }
+
+        function goToPrevious() {
+            if (dates.previous) loadDaily(dates.previous);
+        }
+
+        function goToNext() {
+            if (dates.next) loadDaily(dates.next);
+        }
+
+        loadDaily(null);
+    </script>
+</body>
+</html>

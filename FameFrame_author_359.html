@@ -147,13 +147,13 @@
             text-overflow: ellipsis;
         }
 
-        .entry-tags {
+        .entry-tags, .entry-daily {
             display: flex;
             align-items: center;
             gap: 8px;
             margin-top: 6px;
         }
-        .tags-input {
+        .tags-input, .daily-input {
             flex: 1;
             min-width: 0;
             padding: 6px 8px;
@@ -161,6 +161,8 @@
             border-radius: 6px;
             font-size: 13px;
         }
+        .daily-input { flex: none; width: 150px; }
+        .daily-label { color: #9ca3af; font-size: 12px; flex-shrink: 0; }
         button.save {
             background: #6b7280;
             padding: 6px 12px;
@@ -168,9 +170,9 @@
             flex-shrink: 0;
         }
         button.save:hover { background: #4b5563; }
-        .tags-msg { font-size: 12px; flex-shrink: 0; min-width: 42px; }
-        .tags-msg.ok { color: #059669; }
-        .tags-msg.err { color: #dc2626; }
+        .tags-msg, .daily-msg { font-size: 12px; flex-shrink: 0; min-width: 42px; }
+        .tags-msg.ok, .daily-msg.ok { color: #059669; }
+        .tags-msg.err, .daily-msg.err { color: #dc2626; }
 
         button.delete {
             background: #ef4444;
@@ -207,6 +209,10 @@
                 <div class="form-group">
                     <label for="tags">Tags</label>
                     <input type="text" id="tags" placeholder="comma, separated, tags">
+                </div>
+                <div class="form-group">
+                    <label for="dailyDate">Daily date (optional — adds this face to that day's Daily FameFrame)</label>
+                    <input type="date" id="dailyDate">
                 </div>
                 <button type="submit" id="submitBtn">Add Face</button>
                 <div class="msg" id="formMsg"></div>
@@ -246,6 +252,7 @@
             const name = document.getElementById('name').value.trim();
             const imageUrl = document.getElementById('imageUrl').value.trim();
             const tags = document.getElementById('tags').value.trim();
+            const dailyDate = document.getElementById('dailyDate').value.trim();
             if (!name || !imageUrl) return false;
 
             const btn = document.getElementById('submitBtn');
@@ -256,7 +263,7 @@
                 const res = await fetch('/fameframe_api', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, image_url: imageUrl, tags })
+                    body: JSON.stringify({ name, image_url: imageUrl, tags, daily_date: dailyDate || null })
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -321,6 +328,33 @@
             }
         }
 
+        async function saveDailyDate(id) {
+            const input = document.getElementById('daily-' + id);
+            const msg = document.getElementById('daily-msg-' + id);
+            msg.textContent = 'Saving…';
+            msg.className = 'daily-msg';
+            try {
+                const res = await fetch('/fameframe_api', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'update_daily_date', id, daily_date: input.value || null })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    input.value = data.daily_date || '';
+                    msg.textContent = 'Saved';
+                    msg.className = 'daily-msg ok';
+                    setTimeout(() => { msg.textContent = ''; }, 1500);
+                } else {
+                    msg.textContent = data.error || 'Failed';
+                    msg.className = 'daily-msg err';
+                }
+            } catch (err) {
+                msg.textContent = 'Error';
+                msg.className = 'daily-msg err';
+            }
+        }
+
         function escapeHtml(s) {
             return String(s).replace(/[&<>"']/g, c => ({
                 '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -355,6 +389,12 @@
                                 `<input type="text" class="tags-input" id="tags-${c.id}" value="${escapeHtml(c.tags || '')}" placeholder="comma, separated, tags">` +
                                 `<button class="save" onclick="saveTags(${c.id})">Save tags</button>` +
                                 `<span class="tags-msg" id="tags-msg-${c.id}"></span>` +
+                            `</div>` +
+                            `<div class="entry-daily">` +
+                                `<span class="daily-label">Daily date</span>` +
+                                `<input type="date" class="daily-input" id="daily-${c.id}" value="${escapeHtml(c.daily_date || '')}">` +
+                                `<button class="save" onclick="saveDailyDate(${c.id})">Save</button>` +
+                                `<span class="daily-msg" id="daily-msg-${c.id}"></span>` +
                             `</div>` +
                         `</div>` +
                         `<button class="delete" onclick="deleteEntry(${c.id}, '${safeName}')">Delete</button>`;
